@@ -92,3 +92,7 @@ docker run --rm -e APP_MODE=demo -p 8080:8080 retrace
 | PATCH /api/notifications/:id | Owner marks notification read |
 | GET /api/audit/:subject | Administrator inspects the transition history |
 | POST /api/demo/persona | Switch roles inside the current demo sandbox only |
+
+## Vercel frontend
+
+Vercel uses the repository root, the Vite preset, `npm ci --include=dev`, `npm run build:static`, and `dist/public`. This target builds the browser-local archive from `static/` with the shared stylesheet and assets. The full-stack Cloud Run target uses `npm run build` and serves its API-connected frontend through Express. Each build writes its own version of `dist/public`, so run the build for the intended host before serving or packaging it.

@@ -11,7 +11,8 @@
     "build": "npm run check && vite build && tsc -p backend/tsconfig.json",
     "start": "node dist/server/server.js",
     "test": "tsx --test backend/src/tests/*.test.ts",
-    "demo": "APP_MODE=demo tsx backend/src/server.ts"
+    "demo": "APP_MODE=demo tsx backend/src/server.ts",
+    "build:static": "vite build --config vite.static.config.js"
   },
   "dependencies": {
     "express": "^5.3.0",
@@ -25,6 +26,6 @@
     "@types/node": "^22.20.7",
     "tsx": "^4.23.15",
     "typescript": "5.9",
-    "vite": "^7.3.8"
+    "vite": "7.3.8"
   }
 }
