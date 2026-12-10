@@ -1,5 +1,5 @@
 @font-face {
-  font-family:'DM Sans'; src:url(assets/dm-sans.ttf) format('truetype');
+  font-family:'DM Sans'; src:url(/assets/dm-sans.ttf) format('truetype');
   font-weight:100 1000; font-display:swap;
 }
 :root {
@@ -131,3 +131,4 @@ footer :focus-visible,.analysis :focus-visible{outline-color:#ff9977}
 .match-link,.matches-back{font-weight:700;padding:0;text-decoration:underline;text-underline-offset:3px}
 .matches-back{display:block;margin-top:16px}
 @media(max-width:650px){footer{grid-template-columns:1fr;gap:24px}}
+.session{padding:8px 5.5%;background:var(--surface);border-bottom:1px solid var(--line);font:600 12px/1.6 var(--mono);display:flex;align-items:center;gap:12px;flex-wrap:wrap}.session button,.case-action{font:inherit;text-decoration:underline}.case-block{border-top:2px solid var(--line);padding:14px 0}.case-block p{overflow-wrap:anywhere}.case-block button{margin:4px}.case-block textarea{width:100%}

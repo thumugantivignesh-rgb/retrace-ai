@@ -1,14 +1,15 @@
-import { cpSync } from 'node:fs';
+import { copyFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 
-// The original classic scripts share globals and resolve archive photos by filename.
 export default defineConfig({
-  build: { outDir: 'dist/public' },
+  root: 'static',
+  publicDir: '../public',
+  build: { outDir: '../dist/public', emptyOutDir: true },
   plugins: [{
-    name: 'preserve-archive-files',
+    name: 'preserve-archive-scripts',
     writeBundle() {
-      for (const file of ['theme.js', 'photo.js', 'app.js', 'assets']) {
-        cpSync(file, 'dist/public/' + file, { recursive: true });
+      for (const script of ['theme.js', 'photo.js', 'app.js']) {
+        copyFileSync('static/' + script, 'dist/public/' + script);
       }
     }
   }]

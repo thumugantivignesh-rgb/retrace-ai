@@ -1,0 +1,12 @@
+.git
+node_modules
+dist
+.env
+.env.*
+*.log
+uploads
+build
+coverage
+*.pem
+*service-account*.json
+tests

@@ -1,28 +1,49 @@
-from playwright.sync_api import sync_playwright
-with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
- page=b.new_page(viewport={'width':1440,'height':900})
- page.goto('http://localhost:3000'); assert page.locator('.card').count()==5
- assert page.locator('.hero-photo img').evaluate('img=>img.complete && img.naturalWidth>0')
- page.get_by_role('button',name='Report an item').first.click()
- page.get_by_label('Item name').fill('Studio headphones')
- page.get_by_label('Description').fill('Black headphones')
- page.get_by_role('button',name='Continue').click()
- page.get_by_label('Location').fill('Central Library')
- page.get_by_label('Date',exact=True).fill('2026-12-09')
- page.get_by_label('Identifying detail').fill('Private engraving')
- page.get_by_role('button',name='Save report').click()
- assert 'Shared details' in page.locator('dialog').inner_text()
- page.get_by_role('button',name='View my reports').click()
- page.get_by_role('button',name='Mark as resolved').click()
- page.reload(); assert page.locator('.card').count()==5
- page.get_by_role('button',name='My reports').click()
- page.get_by_role('button',name='Reopen report').click()
- page.keyboard.press('Escape')
- page.locator('#query').fill('headphones');assert page.locator('.card').count()==2
- page.set_viewport_size({'width':375,'height':812})
- assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
- page.emulate_media(reduced_motion='reduce')
- assert page.locator('.hero').evaluate("e=>getComputedStyle(e,'::before').animationName")=='none'
- print('Passed archive, submission, matching, persistence, resolution, mobile width, and reduced motion checks.')
- b.close()
+"""Exercise the running built demo with Chromium. Set RETRACE_URL to change its URL."""
+import os
+from pathlib import Path
+from playwright.sync_api import expect, sync_playwright
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM", "/usr/bin/chromium"))
+    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    failures = []
+    page.on("pageerror", lambda error: failures.append(str(error)))
+    page.goto(os.getenv("RETRACE_URL", "http://localhost:8080"))
+    expect(page.locator("#session")).to_contain_text("DEMO")
+    expect(page.locator(".card")).to_have_count(3)
+    page.get_by_role("button", name="Report an item").first.click()
+    page.get_by_label("Item name").fill("Test camera")
+    page.get_by_label("Description").fill("Compact camera with neck strap")
+    page.locator("#photo").set_input_files(Path(__file__).resolve().parents[1] / "public/assets/camera.jpg")
+    expect(page.locator("#thumb")).to_be_visible()
+    page.get_by_role("button", name="Continue").click()
+    page.get_by_label("Location").fill("Campus theatre")
+    page.get_by_label("Date", exact=True).fill("2026-09-12")
+    page.get_by_role("button", name="Save report").click()
+    expect(page.locator("dialog")).to_contain_text("REPORT SAVED")
+    page.keyboard.press("Escape")
+    page.locator("#query").fill("Test camera")
+    page.locator(".card").click()
+    expect(page.locator(".detail-photo")).to_be_visible()
+    page.keyboard.press("Escape")
+    page.reload()
+    page.locator("header [data-matches]").click()
+    page.get_by_role("button", name="Start ownership verification").first.click()
+    page.locator("form[data-answer] textarea").fill("There is a blue comet sticker inside the lid.")
+    page.get_by_role("button", name="Submit for review").click()
+    expect(page.locator("dialog")).to_contain_text("ADMIN REVIEW")
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="Switch to demo administrator").click()
+    page.get_by_role("button", name="Review evidence").click()
+    expect(page.locator("dialog")).to_contain_text("Blue comet sticker")
+    page.get_by_role("button", name="Approve handover").click()
+    page.get_by_role("button", name="Confirm item returned").click()
+    expect(page.locator("dialog")).to_contain_text("RETURNED")
+    page.keyboard.press("Escape")
+    page.set_viewport_size({"width": 375, "height": 812})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.emulate_media(reduced_motion="reduce")
+    page.locator("#theme-switch").click()
+    assert not failures, failures
+    print("Passed demo upload, reload, match, verification, admin review, return and mobile checks.")
+    browser.close()
