@@ -1,0 +1,7 @@
+{
+  "name": "retrace-ai",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "vite build --config vite.static.config.js" },
+  "devDependencies": { "vite": "7.3.8" }
+}
