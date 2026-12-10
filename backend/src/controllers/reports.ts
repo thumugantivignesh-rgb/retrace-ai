@@ -10,7 +10,7 @@ import { audit, notify, publicReport } from "../services/recovery.js";
 import { requireThat } from "../middleware/errors.js";
 export interface Services {
   store: Store;
-  images: Images;
+  images?: Images;
   ai: Intelligence;
 }
 export async function createReport(
@@ -22,7 +22,9 @@ export async function createReport(
   const digest = (v: string) => createHash("sha256").update(v).digest("hex");
   const id = digest(a.uid + "/" + requestId).slice(0, 32),
     fingerprint = digest(JSON.stringify(input));
-  const bytes = await decodeImage(photo);
+  const { images } = s;
+  requireThat(!photo || images, 503, "Photo uploads are unavailable. Remove the photo to submit your report.");
+  const bytes = images ? await decodeImage(photo) : undefined;
   let row = await s.store.atomic(async (tx) => {
     const old = await tx.get("reports", id);
     if (old) {
@@ -53,7 +55,7 @@ export async function createReport(
     return r;
   });
   if (row.state === "REPORTED") {
-    if (bytes) await s.images.put(id, bytes);
+    if (bytes && images) await images.put(id, bytes);
     const analysis = await s.ai.analyze(row.name, row.desc, bytes);
     row = await s.store.atomic(async (tx) => {
       const current = (await tx.get("reports", id))!;

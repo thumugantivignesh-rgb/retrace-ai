@@ -14,9 +14,9 @@ export function cloud() {
     bucket = process.env.GCS_BUCKET,
     apiKey = process.env.FIREBASE_WEB_API_KEY,
     authDomain = process.env.FIREBASE_AUTH_DOMAIN;
-  if (!projectId || !bucket)
+  if (!projectId)
     throw Error(
-      "Missing cloud configuration. See .env.example or set APP_MODE=demo for the isolated demo.",
+      "GOOGLE_CLOUD_PROJECT is required. See .env.example or set APP_MODE=demo for the isolated demo.",
     );
   const account = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   const app = initializeApp({ projectId, credential: account ? cert(JSON.parse(account)) : applicationDefault() });
@@ -24,7 +24,7 @@ export function cloud() {
     config: { projectId, apiKey, authDomain },
     services: {
       store: new FireStore(getFirestore(app)),
-      images: new CloudImages(getStorage(app), bucket),
+      images: bucket ? new CloudImages(getStorage(app), bucket) : undefined,
       ai: new Intelligence(
         process.env.GEMINI_API_KEY,
         process.env.GEMINI_MODEL || "gemini-2.5-flash",

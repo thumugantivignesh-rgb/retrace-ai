@@ -105,6 +105,7 @@ export function routes() {
       404,
       "Photo unavailable.",
     );
+    requireThat(images, 404, "Photo unavailable.");
     res.type("jpeg").send(await images.get(r.id));
   });
   api.post("/matches/:id/explanation", async (req, res) => {

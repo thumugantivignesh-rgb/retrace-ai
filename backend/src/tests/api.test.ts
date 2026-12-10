@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { randomUUID } from "node:crypto";
 import { createApp } from "../app.js";
 import { authenticated } from "../middleware/session.js";
-import { demoServices } from "../config/runtime.js";
+import { cloud, demoServices } from "../config/runtime.js";
 import { compare } from "../services/matching.js";
 import { Intelligence } from "../services/intelligence.js";
 import type { Workspace } from "../../../frontend/api.js";
@@ -216,4 +216,40 @@ test("Gemini enforces structured responses, rate limits and safe question catego
     throw Error("timeout");
   });
   assert.match((await ai.analyze("bag", "canvas")).analysis, /timed out/);
+});
+
+test("cloud mode initializes without a storage bucket", async () => {
+  const { deleteApp, getApp } = await import("firebase-admin/app");
+  const keys = ["GOOGLE_CLOUD_PROJECT", "GCS_BUCKET", "FIREBASE_SERVICE_ACCOUNT_JSON"];
+  const previous = keys.map((key) => process.env[key]);
+  process.env.GOOGLE_CLOUD_PROJECT = "retrace-no-storage-test";
+  delete process.env.GCS_BUCKET;
+  delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  try {
+    const runtime = cloud();
+    assert.equal(runtime.config.projectId, "retrace-no-storage-test");
+    assert.equal(runtime.services.images, undefined);
+  } finally {
+    await deleteApp(getApp());
+    keys.forEach((key, index) => {
+      const value = previous[index];
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    });
+  }
+});
+
+test("photo submissions without storage fail before a report is written", async () => {
+  const { createReport } = await import("../controllers/reports.js");
+  const { reportInput } = await import("../schemas/input.js");
+  const services = { ...await demoServices(), images: undefined };
+  const actor = { uid: "no-storage-test", admin: false };
+  const report = input();
+  await assert.rejects(
+    createReport(services, actor, reportInput.parse({ ...report, photo: "data:image/jpeg;base64,AAAA" })),
+    { status: 503, message: /Remove the photo/ },
+  );
+  assert.equal((await services.store.list("reports", "owner", actor.uid)).length, 0);
+  await createReport(services, actor, reportInput.parse(report));
+  assert.equal((await services.store.list("reports", "owner", actor.uid)).length, 1);
 });
