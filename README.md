@@ -96,3 +96,9 @@ docker run --rm -e APP_MODE=demo -p 8080:8080 retrace
 ## Vercel
 
 Use the repository root, Vite preset, `npm ci --include=dev`, `npm run build` and `dist/public`. The connected frontend calls the Express Function under `/api`. Open `/api/health` to check liveness. Without cloud settings Vercel starts the labeled in-memory demo; demo sessions can reset on cold starts or instance changes. For persistent reports set `APP_MODE=cloud`, supply the Firebase and bucket settings above, and configure server credentials (ADC or a sensitive `FIREBASE_SERVICE_ACCOUNT_JSON` environment variable). Add the Vercel host to Firebase authorized domains. Supply Gemini credentials only in the server environment. Redeploy after changing settings.
+
+### Firebase sign-in on Vercel
+
+Set `APP_MODE=cloud` for real sign-in. Add `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID` to the deployment environment and redeploy so Vite can embed the public web configuration. The project ID must match `GOOGLE_CLOUD_PROJECT`. Enable Google sign-in and add the deployed hostname to Firebase Authentication's authorized domains. Set `GCS_BUCKET` and supply server credentials separately. Keep server credentials and Gemini keys outside the `VITE_` namespace. The older server-provided public Firebase web key and auth domain still work as fallbacks.
+
+Set `APP_MODE=demo` and redeploy to use the isolated archive and its student/administrator switch. If `APP_MODE` is unset, Vercel uses demo mode when server cloud settings are absent. Cloud Run defaults to cloud mode. Public Vite variables alone do not switch the server to cloud mode.

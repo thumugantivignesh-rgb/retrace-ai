@@ -517,12 +517,10 @@ async function handle(b: HTMLButtonElement) {
   }
   if (b.hasAttribute("data-login") || !signedIn()) {
     await login();
-    await refresh();
     return;
   }
   if (b.hasAttribute("data-logout")) {
     await logout();
-    location.reload();
     return;
   }
   if (b.hasAttribute("data-persona")) {

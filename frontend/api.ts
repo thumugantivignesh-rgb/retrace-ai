@@ -24,21 +24,42 @@ export async function configure() {
   const config = await response.json();
   demo = config.demo;
   if (!demo) {
-    const [{ initializeApp }, { getAuth }] = await Promise.all([
-      import("firebase/app"),
-      import("firebase/auth"),
-    ]);
-    auth = getAuth(initializeApp(config.firebase));
+    const [{ getApps, initializeApp }, { getAuth, onAuthStateChanged }] =
+      await Promise.all([import("firebase/app"), import("firebase/auth")]);
+    const web = import.meta.env;
+    const projectId = web.VITE_FIREBASE_PROJECT_ID || config.firebase?.projectId;
+    const apiKey = web.VITE_FIREBASE_API_KEY || config.firebase?.apiKey;
+    const authDomain = web.VITE_FIREBASE_AUTH_DOMAIN || config.firebase?.authDomain;
+    if (!projectId || !apiKey || !authDomain)
+      throw Error("Firebase web configuration is incomplete.");
+    if (projectId !== config.firebase?.projectId)
+      throw Error("Firebase web and server project IDs must match.");
+    const app = getApps().find((candidate) => candidate.name === "[DEFAULT]") ??
+      initializeApp({
+        projectId, apiKey, authDomain,
+        appId: web.VITE_FIREBASE_APP_ID,
+        storageBucket: web.VITE_FIREBASE_STORAGE_BUCKET,
+        messagingSenderId: web.VITE_FIREBASE_MESSAGING_SENDER_ID,
+        measurementId: web.VITE_FIREBASE_MEASUREMENT_ID,
+      });
+    auth = getAuth(app);
     await auth.authStateReady();
+    const initialUid = auth.currentUser?.uid;
+    // Reload on identity changes to discard the previous account's reports and private photos.
+    onAuthStateChanged(auth, (user) => {
+      if (user?.uid !== initialUid) location.reload();
+    });
   }
 }
 export const signedIn = () => demo || !!auth?.currentUser;
 export async function login() {
   const fb = await import("firebase/auth");
-  await fb.signInWithPopup(auth!, new fb.GoogleAuthProvider());
+  if (!auth) throw Error("Firebase sign-in is unavailable.");
+  await fb.signInWithPopup(auth, new fb.GoogleAuthProvider());
 }
 export async function logout() {
-  await auth!.signOut();
+  if (!auth) throw Error("Firebase sign-out is unavailable.");
+  await auth.signOut();
 }
 async function request(path: string, method: string, data?: unknown) {
   const headers: Record<string, string> = {};

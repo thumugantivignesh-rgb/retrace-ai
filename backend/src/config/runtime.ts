@@ -14,7 +14,7 @@ export function cloud() {
     bucket = process.env.GCS_BUCKET,
     apiKey = process.env.FIREBASE_WEB_API_KEY,
     authDomain = process.env.FIREBASE_AUTH_DOMAIN;
-  if (!projectId || !bucket || !apiKey || !authDomain)
+  if (!projectId || !bucket)
     throw Error(
       "Missing cloud configuration. See .env.example or set APP_MODE=demo for the isolated demo.",
     );
