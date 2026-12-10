@@ -253,3 +253,11 @@ test("photo submissions without storage fail before a report is written", async 
   await createReport(services, actor, reportInput.parse(report));
   assert.equal((await services.store.list("reports", "owner", actor.uid)).length, 1);
 });
+
+test("Firebase credential failures fail closed and surface as service errors", async () => {
+  await assert.rejects(authenticated("Bearer token", async () => {
+    throw Object.assign(new Error("private credential diagnostic"), {
+      code: "auth/insufficient-permission",
+    });
+  }), { status: 503, message: /verification is unavailable/ });
+});

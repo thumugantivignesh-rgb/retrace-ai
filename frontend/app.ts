@@ -176,7 +176,10 @@ const categories = [
   "Keys",
   "Other",
 ];
+let workspaceReady = false;
 function start(type = "Lost") {
+  if (!signedIn() || !workspaceReady)
+    throw Error("Sign in and load your workspace before reporting an item.");
   const id = crypto.randomUUID();
   let draft = {
     type,
@@ -256,6 +259,10 @@ function start(type = "Lost") {
       };
     form.onsubmit = async (e) => {
       e.preventDefault();
+      if (!signedIn() || !workspaceReady) {
+        $("#error").textContent = "Sign in before submitting a report.";
+        return;
+      }
       Object.assign(draft, snapshot());
       if ((first && (!draft.name || !draft.desc)) || (!first && !draft.place)) {
         $("#error").textContent = "Please add the missing details.";
@@ -482,7 +489,9 @@ function session() {
 }
 async function refresh() {
   if (!signedIn()) return;
+  workspaceReady = false;
   data = await api<Workspace>("workspace");
+  workspaceReady = true;
   session();
   draw();
 }
@@ -495,7 +504,8 @@ async function boot() {
     else $("#count").textContent = "Sign in to open the archive.";
   } catch (e) {
     $("#count").textContent = message(e);
-    $("#session").innerHTML = "<button data-reload>Retry connection</button>";
+    if (signedIn()) session();
+    $("#session").insertAdjacentHTML("beforeend", " <button data-reload>Retry connection</button>");
   }
 }
 async function handle(b: HTMLButtonElement) {
@@ -623,7 +633,13 @@ function feedback(e: unknown) {
     alert.setAttribute("role", "alert");
     alert.textContent = message(e);
     content.append(alert);
-  } else $("#count").textContent = message(e);
+  } else {
+    const alert = document.createElement("span");
+    alert.setAttribute("role", "alert");
+    alert.textContent = message(e);
+    $("#session [role=alert]")?.remove();
+    $("#session").append(alert);
+  }
 }
 document.addEventListener("click", async (e) => {
   const b = e.target instanceof Element ? e.target.closest("button") : null;

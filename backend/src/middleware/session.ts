@@ -20,11 +20,23 @@ export async function authenticated(
   header: string | undefined,
   verify: (token: string) => Promise<Actor>,
 ) {
-  const token = header?.match(/^Bearer (\S+)$/)?.[1];
+  const token = header?.match(/^Bearer (\S+)$/i)?.[1];
   requireThat(token, 401, "Sign in to continue.");
   try {
     return await verify(token);
-  } catch {
+  } catch (error) {
+    const code = (error as { code?: unknown } | undefined)?.code;
+    const safeCode = typeof code === "string" && /^(auth|app)\/[a-z-]+$/.test(code)
+      ? code
+      : "unknown";
+    console.warn("Firebase token verification failed", safeCode);
+    if ([
+      "app/invalid-credential", "app/network-error", "app/network-timeout",
+      "auth/invalid-credential", "auth/insufficient-permission",
+      "auth/project-not-found", "auth/internal-error",
+    ].includes(safeCode)) {
+      throw new Problem(503, "Google sign-in verification is unavailable. Contact the site administrator.");
+    }
     throw new Problem(
       401,
       "Sign in again. Your session is invalid or expired.",

@@ -55,7 +55,18 @@ export const signedIn = () => demo || !!auth?.currentUser;
 export async function login() {
   const fb = await import("firebase/auth");
   if (!auth) throw Error("Firebase sign-in is unavailable.");
-  await fb.signInWithPopup(auth, new fb.GoogleAuthProvider());
+  try {
+    await fb.signInWithPopup(auth, new fb.GoogleAuthProvider());
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    if (code === "auth/popup-blocked")
+      throw Error("Your browser blocked Google sign-in. Allow pop-ups and try again.");
+    if (code === "auth/popup-closed-by-user")
+      throw Error("Google sign-in was closed. Select Sign in with Google to try again.");
+    if (code === "auth/unauthorized-domain")
+      throw Error("Google sign-in is unavailable on this domain. Contact the site administrator.");
+    throw Error("Google sign-in failed. Try again or contact the site administrator.");
+  }
 }
 export async function logout() {
   if (!auth) throw Error("Firebase sign-out is unavailable.");
@@ -63,14 +74,33 @@ export async function logout() {
 }
 async function request(path: string, method: string, data?: unknown) {
   const headers: Record<string, string> = {};
-  if (!demo && auth?.currentUser)
-    headers.Authorization = "Bearer " + (await auth.currentUser.getIdToken());
+  const user = auth?.currentUser;
+  if (!demo && !user) throw Error("Sign in with Google to continue.");
   if (method !== "GET") headers["Content-Type"] = "application/json";
-  const res = await fetch("/api/" + path, {
+  const send = () => fetch("/api/" + path, {
     method,
     headers,
     body: method === "GET" ? undefined : JSON.stringify(data ?? {}),
   });
+  async function authorize(forceRefresh: boolean) {
+    if (!user) return;
+    let token: string;
+    try {
+      token = await user.getIdToken(forceRefresh);
+    } catch {
+      throw Error("Could not refresh your Google session. Sign out and sign in again.");
+    }
+    if (auth?.currentUser?.uid !== user.uid)
+      throw Error("Your account changed. Sign in again to continue.");
+    headers.Authorization = "Bearer " + token;
+  }
+  if (!demo) await authorize(false);
+  let res = await send();
+  // A 401 is returned by auth middleware before a protected handler runs.
+  if (!demo && res.status === 401) {
+    await authorize(true);
+    res = await send();
+  }
   if (!res.ok) {
     const message = await res.json().catch(() => ({}));
     throw Error(message.error || "Server unavailable. Please retry.");
