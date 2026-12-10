@@ -1,4 +1,4 @@
-import { initializeApp, applicationDefault } from "firebase-admin/app";
+import { initializeApp, applicationDefault, cert } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
@@ -18,7 +18,8 @@ export function cloud() {
     throw Error(
       "Missing cloud configuration. See .env.example or set APP_MODE=demo for the isolated demo.",
     );
-  const app = initializeApp({ projectId, credential: applicationDefault() });
+  const account = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  const app = initializeApp({ projectId, credential: account ? cert(JSON.parse(account)) : applicationDefault() });
   return {
     config: { projectId, apiKey, authDomain },
     services: {

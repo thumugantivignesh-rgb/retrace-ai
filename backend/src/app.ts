@@ -26,7 +26,7 @@ export function createApp(demo = false) {
     );
     next();
   });
-  app.get("/healthz", (_req, res) => res.json({ status: "ok" }));
+  app.get(["/healthz", "/api/health"], (_req, res) => res.json({ status: "ok" }));
   const auth = sessions(demo);
   app.use("/api", (_req, res, next) => {
     res.set("Cache-Control", "private, no-store");
