@@ -7,3 +7,6 @@ build/
 coverage/
 __pycache__/
 *.log
+!.env.example
+*.pem
+*service-account*.json
